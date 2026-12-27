@@ -1,0 +1,39 @@
+{
+  "name": "multizip",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "tauri": "tauri",
+    "check": "npm run build && npm test && cargo check --manifest-path src-tauri/Cargo.toml && cargo test --manifest-path src-tauri/Cargo.toml"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "react": "^19",
+    "react-dom": "^19",
+    "lucide-react": "^0.545.0",
+    "motion": "^12",
+    "zustand": "^5",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2",
+    "tailwind-merge": "^3",
+    "@radix-ui/react-slot": "^1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "vite": "^7",
+    "typescript": "^5.9",
+    "vitest": "^3.2.6",
+    "@tailwindcss/vite": "^4",
+    "tailwindcss": "^4",
+    "@testing-library/react": "^16",
+    "@testing-library/dom": "^10",
+    "jsdom": "^26"
+  }
+}

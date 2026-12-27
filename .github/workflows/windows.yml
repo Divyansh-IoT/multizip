@@ -1,0 +1,79 @@
+name: MultiZIP Windows x64
+on:
+  push:
+    branches: [main, multizip-windows-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: rustup default stable-x86_64-pc-windows-msvc
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Compile TypeScript, React and Tauri
+        run: npm run tauri -- build --no-bundle
+      - name: Test Rust in release mode
+        run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+      - name: Verify Windows x64 executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path output | Out-Null
+          Copy-Item -LiteralPath 'src-tauri/target/release/multizip.exe' -Destination 'output/MultiZIP.exe'
+          $exe = (Resolve-Path 'output/MultiZIP.exe').Path
+          $bytes = [IO.File]::ReadAllBytes($exe)
+          $pe = [BitConverter]::ToInt32($bytes,60)
+          if ([BitConverter]::ToUInt16($bytes,0) -ne 0x5a4d -or [BitConverter]::ToUInt32($bytes,$pe) -ne 0x4550 -or [BitConverter]::ToUInt16($bytes,($pe+4)) -ne 34404 -or [BitConverter]::ToUInt16($bytes,($pe+24)) -ne 523) { throw 'Invalid Windows x64 executable' }
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          "$hash  MultiZIP.exe" | Set-Content -Encoding ascii output/MultiZIP.exe.sha256
+          Write-Output "MultiZIP.exe SHA-256 $hash"
+          "MultiZIP.exe · $($bytes.Length) bytes · SHA-256 $hash" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+      - uses: actions/upload-artifact@v7
+        id: upload
+        with:
+          path: output/MultiZIP.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Show private download
+        env:
+          DOWNLOAD_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          "[Download MultiZIP.exe]($env:DOWNLOAD_URL)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-release
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: windows
+    if: github.ref == 'refs/heads/main' && github.run_number == 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: windows-release
+          path: output
+      - name: Check digest and publish unsigned development build
+        working-directory: output
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c MultiZIP.exe.sha256
+          gh release create "v0.1.0-dev.${GITHUB_RUN_NUMBER}" MultiZIP.exe MultiZIP.exe.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "MultiZIP 0.1.0 · Windows x64 preview" --notes "Unsigned Windows x64 development build. Requires WebView2. ZIP directory browsing, limited stored text preview and ZIP creation. Bulk extraction and automatic cleanup are not enabled."
