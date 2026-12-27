@@ -41,7 +41,7 @@ export async function inspectZip(file) {
    catch{reject('Invalid UTF-8 entry name.')}
   }
   if(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(path)) reject('Control characters in an entry name.')
-  entries.push({path,packed,size,encrypted:Boolean(flags&1),flags,method:word(10),crc:long(16),local:long(42),directory:offset,raw})
+  entries.push({date:word(14),time:word(12),path,packed,size,encrypted:Boolean(flags&1),flags,method:word(10),crc:long(16),local:long(42),directory:offset,raw})
   p=next
  }
  if(p!==length) bad()
@@ -89,7 +89,7 @@ export async function previewText(file,e){
   throw Error('Unsupported control characters.')
  return text
 }
-function nameOK(path){
+export function nameOK(path){
  return path.length>0&&path.length<=240&&path.split('/').every(s=>s&&
  !/[\\:*?"<>|\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]|[. ]$/u.test(s)&&
  !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(s))
@@ -119,7 +119,9 @@ export async function makeZip(files,compress=false){
   const a=binary(30),b=binary(46)
   a.l(0,0x04034b50);b.l(0,0x02014b50);b.w(4,20);b.l(42,offset)
   for(const [h,i] of [[a,4],[b,6]]){
-   h.w(i,20);h.w(i+2,2048);h.w(i+4,method);h.w(i+8,33)
+   h.w(i,20);h.w(i+2,2048);h.w(i+4,method);const stamp=new Date(f.lastModified||Date.now())
+   h.w(i+6,stamp.getHours()*2048+stamp.getMinutes()*32+Math.floor(stamp.getSeconds()/2))
+   h.w(i+8,(Math.max(1980,Math.min(2107,stamp.getFullYear()))-1980)*512+(stamp.getMonth()+1)*32+stamp.getDate())
    h.l(i+10,crc);h.l(i+14,body.length);h.l(i+18,data.length);h.w(i+22,name.length)
   }
   local.push(a.bytes,name,body);directory.push(b.bytes,name)
@@ -130,12 +132,12 @@ export async function makeZip(files,compress=false){
  return new Blob([...local,...directory,end.bytes],{type:'application/zip'})
 }
 export async function readMember(file,e,limit=16777216){
- if(!nameOK(e.path)||e.flags&~2054||![0,8].includes(e.method)||e.size>limit||
+ if(!nameOK(e.path)||e.flags&~2062||![0,8].includes(e.method)||e.size>limit||
  e.packed>limit||(limit<=16777216&&e.size>Math.max(1048576,e.packed*200)))throw Error('Unsupported path, flags, method or size limit.')
  const pos=e.local,h=new DataView(await file.slice(pos,pos+30).arrayBuffer())
  const w=i=>h.getUint16(i,true),l=i=>h.getUint32(i,true)
- if(h.byteLength!==30||l(0)!==0x04034b50||w(6)!==e.flags||w(8)!==e.method||l(14)!==e.crc||
- l(18)!==e.packed||l(22)!==e.size||w(26)!==e.raw.length)throw Error('Header mismatch.')
+ if(h.byteLength!==30||l(0)!==0x04034b50||w(6)!==e.flags||w(8)!==e.method||(!(e.flags&8)&&(l(14)!==e.crc||
+ l(18)!==e.packed||l(22)!==e.size))||w(26)!==e.raw.length)throw Error('Header mismatch.')
  const start=pos+30+w(26)+w(28)
  const name=new Uint8Array(await file.slice(pos+30,pos+30+w(26)).arrayBuffer())
  if(start+e.packed>e.directory||String.fromCharCode(...name)!==e.raw)throw Error('Inconsistent entry.')

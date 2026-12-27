@@ -60,7 +60,7 @@ jobs:
           retention-days: 7
   publish:
     needs: windows
-    if: github.ref == 'refs/heads/main' && github.run_number == 1
+    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -76,4 +76,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c MultiZIP.exe.sha256
-          gh release create "v0.1.0-dev.${GITHUB_RUN_NUMBER}" MultiZIP.exe MultiZIP.exe.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "MultiZIP 0.1.0 · Windows x64 preview" --notes "Unsigned Windows x64 development build. Requires WebView2. ZIP directory browsing, limited stored text preview and ZIP creation. Bulk extraction and automatic cleanup are not enabled."
+          gh release create "v0.2.0-dev.${GITHUB_RUN_NUMBER}" MultiZIP.exe MultiZIP.exe.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "MultiZIP 0.2.0 · Windows x64 preview" --notes "Unsigned Windows x64 development build. Requires WebView2. Classic ZIP file manager with toolbar, folder navigation, selection, ZIP creation, CRC tests, text preview and extraction to a fresh folder. No RAR support."

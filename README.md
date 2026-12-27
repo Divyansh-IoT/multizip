@@ -1,8 +1,10 @@
-# MultiZIP · ZIP creation update
+# MultiZIP 0.2
+Extract. Organize. Optimize.
 
-This revision adds a local ZIP writer and a React Compressor view. Store mode and optional raw Deflate use up to 500 names and 32 MiB total input. Files are rechecked before requesting a browser download. No automatic overwrite or deletion. Raw Deflate, WebView downloads, React integration and the Windows build need testing. See src/write.test.mjs. No lockfile is bundled. Run npm install, npm run check and npm run tauri build -- --no-bundle.
+A Windows x64 archive manager for classic ZIP files. Open a ZIP (Ctrl+O), browse folders, select files with Ctrl or Shift, search paths (Ctrl+F), test CRCs (Alt+T) and extract to a new directory (Alt+E). With no selection, Test and Extract To process the entire ZIP. Add (Ctrl+N) creates a new archive. Double-click text files to preview them. No extracted program is launched.
 
-# Preview update
+## Limits
+Stored and Deflate data. 10,000 directory entries, 4 MiB central directory, 32 MiB per file and 128 MiB total uncompressed per operation. Empty folders are omitted. ZIP creation supports 500 files and 32 MiB total. No encryption, RAR, ZIP64, recovery or antivirus scanning. Checksum verification does not establish file safety.
 
-Explorer can preview selected stored UTF-8 entries locally. See FORMATS.md for limits.
-
+## Development
+Node 22.12+, Rust stable MSVC, Visual Studio C++ tools, Windows SDK and WebView2. Run npm install, npm run check, then npm run tauri dev. Build the executable with npm run tauri -- build --no-bundle.
