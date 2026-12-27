@@ -4,15 +4,12 @@ on:
     inputs:
       part:
         type: choice
-        options: [screenshots, package, about]
+        options: [screenshots, package]
         required: true
-  push:
-    branches: [main]
-    paths: ['.github/workflows/project-page.yml', 'packaging/windows/**', 'docs/capture.mjs']
 permissions: {}
 jobs:
   package:
-    if: inputs.part == 'package' || contains(github.event.head_commit.message, '[package]')
+    if: inputs.part == 'package' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -45,7 +42,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ github.token }}
         run: npm publish --ignore-scripts --tag preview --registry=https://npm.pkg.github.com
   screenshots:
-    if: inputs.part == 'screenshots' || contains(github.event.head_commit.message, '[screenshots]')
+    if: inputs.part == 'screenshots' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -83,20 +80,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/images/multizip-light.png docs/images/multizip-dark.png
           git diff --cached --quiet || (git commit -m "Capture the MultiZIP file browser in light and dark mode" && git push origin HEAD:main)
-  about:
-    if: inputs.part == 'about' || contains(github.event.head_commit.message, '[about]')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Set repository description and homepage when permitted
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -z "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.description // .homepage // empty')" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY" -f description='A Windows x64 ZIP manager built with Rust and Tauri. Browse, preview, test, create and extract ZIP archives locally.' -f homepage="https://github.com/$GITHUB_REPOSITORY/releases" --silent
-          fi
-      - name: Add archive topics
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh repo edit "$GITHUB_REPOSITORY" --add-topic zip,archive-manager,windows,tauri,rust,react,typescript

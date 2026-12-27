@@ -1,8 +1,16 @@
-# MultiZIP · ZIP creation update
+# Security and privacy
 
-This revision adds a local ZIP writer and a React Compressor view. Store mode and optional raw Deflate use up to 500 names and 32 MiB total input. Files are rechecked before requesting a browser download. No automatic overwrite or deletion. Raw Deflate, WebView downloads, React integration and the Windows build need testing. See src/write.test.mjs. No lockfile is bundled. Run npm install, npm run check and npm run tauri build -- --no-bundle.
+MultiZIP 0.2 is an unsigned Windows preview. Use the [release page](https://github.com/Divyansh-IoT/multizip/releases) to get the executable and matching SHA-256 file. A matching hash confirms that your copy matches the published file. It does not identify the publisher or establish that a file is safe to run.
 
-# Preview update
+## Handling archives
 
-Preview accepts stored text only, uses React text nodes and blocks controls and directional overrides. CRC-32 detects accidental corruption and does not authenticate content. No scan or disk writes.
+- MultiZIP processes archive contents locally. Its theme preference is stored on the device.
+- Text previews use plain text and do not render embedded HTML. Extracted files are never opened automatically.
+- Extraction checks the selected entries before asking for a destination. The Windows writer creates a fresh subfolder, rejects unsafe path components and refuses to overwrite existing files.
+- CRC-32 checks can reveal accidental corruption. They do not detect malware or authenticate archive contents. Scan unfamiliar files before opening them.
 
+See [format and resource limits](FORMATS.md) for supported inputs.
+
+## Reporting a problem
+
+For a suspected vulnerability, use the repository's **Security** tab to check for private reporting. If unavailable, open a public issue requesting a private contact channel without sharing exploit details. Do not post private archives, passwords, sensitive paths or personal data.

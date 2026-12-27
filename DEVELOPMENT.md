@@ -1,8 +1,31 @@
-# MultiZIP · ZIP creation update
+# Building MultiZIP on Windows
 
-This revision adds a local ZIP writer and a React Compressor view. Store mode and optional raw Deflate use up to 500 names and 32 MiB total input. Files are rechecked before requesting a browser download. No automatic overwrite or deletion. Raw Deflate, WebView downloads, React integration and the Windows build need testing. See src/write.test.mjs. No lockfile is bundled. Run npm install, npm run check and npm run tauri build -- --no-bundle.
+Use Windows x64 with Node.js 22.12 or later, npm, stable Rust for x86_64-pc-windows-msvc, Visual Studio C++ Build Tools, the Windows SDK and WebView2.
 
-# Preview update
+## Local development
 
-Run npm ci with the preserved lockfile, npm run check and npm run tauri dev. Test preview, close, choose another ZIP, and confirm malformed headers are rejected. Windows validation pending.
+From the repository root, install dependencies and run the development window.
 
+```powershell
+npm install
+npm run tauri dev
+```
+
+For a production build, run each command after the preceding step succeeds.
+
+```powershell
+npm run check
+npm run tauri -- build --no-bundle
+```
+
+The unsigned binary is written to `src-tauri/target/release/multizip.exe`. The build does not create an installer. Dependency versions may change between fresh installations.
+
+## Tests
+
+`npm run check` builds the frontend, runs Vitest and checks and tests Rust. The [Windows workflow](.github/workflows/windows.yml) also checks the release binary's PE headers and records its SHA-256 digest.
+
+For a manual check, create a ZIP with a small text file, preview it, select it and extract it to an empty destination. Compare the output with the original. Repeat after changing the theme and restarting the app. Confirm cancellation leaves the original archive untouched.
+
+## Screenshots and distribution
+
+The [project page workflow](.github/workflows/project-page.yml) captures the web interface in Chrome using a generated sample ZIP. It also supports publishing the pinned [Windows package](packaging/windows/README.md). A desktop release and a registry package are separate publications.
