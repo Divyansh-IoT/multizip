@@ -1,0 +1,102 @@
+name: MultiZIP package and project page
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        type: choice
+        options: [screenshots, package, about]
+        required: true
+  push:
+    branches: [main]
+    paths: ['.github/workflows/project-page.yml', 'packaging/windows/**', 'docs/capture.mjs']
+permissions: {}
+jobs:
+  package:
+    if: inputs.part == 'package' || contains(github.event.head_commit.message, '[package]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: '@divyansh-iot'
+          package-manager-cache: false
+      - name: Check the released binary against the Windows build
+        working-directory: packaging/windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(node -p "require('./package.json').version")" = '0.2.0-dev.3'
+          gh release download v0.2.0-dev.3 --repo "$GITHUB_REPOSITORY" -p 'MultiZIP.exe' -p 'MultiZIP.exe.sha256'
+          sha256sum -c MultiZIP.exe.sha256
+          echo 'a0def5661199cd82442f1f8e4c7fe5922d205c40e2e6636c83ec26cbf5a9b4b4  MultiZIP.exe' | sha256sum -c -
+          chmod +x launch.cjs
+          node --check launch.cjs
+          npm pack --dry-run --ignore-scripts
+      - name: Publish Windows package to GitHub Packages
+        working-directory: packaging/windows
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: npm publish --ignore-scripts --tag preview --registry=https://npm.pkg.github.com
+  screenshots:
+    if: inputs.part == 'screenshots' || contains(github.event.head_commit.message, '[screenshots]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm install --no-save --no-fund --no-audit playwright-core@1.56.1
+      - run: npm run build
+      - run: node docs/capture.mjs
+        timeout-minutes: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: interface
+          path: docs/images/*.png
+          if-no-files-found: error
+  save-images:
+    needs: screenshots
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          name: interface
+          path: docs/images
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/images/multizip-light.png docs/images/multizip-dark.png
+          git diff --cached --quiet || (git commit -m "Capture the MultiZIP file browser in light and dark mode" && git push origin HEAD:main)
+  about:
+    if: inputs.part == 'about' || contains(github.event.head_commit.message, '[about]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Set repository description and homepage when permitted
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.description // .homepage // empty')" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY" -f description='A Windows x64 ZIP manager built with Rust and Tauri. Browse, preview, test, create and extract ZIP archives locally.' -f homepage="https://github.com/$GITHUB_REPOSITORY/releases" --silent
+          fi
+      - name: Add archive topics
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh repo edit "$GITHUB_REPOSITORY" --add-topic zip,archive-manager,windows,tauri,rust,react,typescript
