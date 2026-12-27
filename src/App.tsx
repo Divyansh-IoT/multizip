@@ -43,7 +43,7 @@ export default function App(){
  function navigate(folder:string){path(folder);search('');reset()}
  function up(){if(query)navigate(dir);else navigate(dir.slice(0,-1).split('/').slice(0,-1).map(x=>x+'/').join(''))}
  function message(title:string,text:string){content(text);show(title)}
- useEffect(()=>{if(popup&&!dialog.current?.open)dialog.current?.showModal();if(!popup)dialog.current?.close()},[popup])
+ useEffect(()=>{if(popup&&!dialog.current?.open)dialog.current?.showModal();if(!popup&&dialog.current?.open)dialog.current.close()},[popup])
  async function work(fn:()=>Promise<void>){
   if(busy)return
   lock(true);toggle('');report('Working…')
